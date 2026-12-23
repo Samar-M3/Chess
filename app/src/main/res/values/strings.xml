@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AnimeChess</string>
+    <string name="home_subtitle">Tactical Anime Chess</string>
+    <string name="action_play">Play</string>
+    <string name="action_settings">Settings</string>
+    <string name="milestone_play_message">Match setup will be added in the next milestone.</string>
+    <string name="milestone_settings_message">Settings screen will be added in the next milestone.</string>
+</resources>

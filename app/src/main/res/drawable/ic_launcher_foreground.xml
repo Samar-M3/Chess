@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal stylized chess crown emblem in crimson & gold -->
+    <path
+        android:fillColor="#E13B5A"
+        android:pathData="M34,68 L30,42 L44,52 L54,34 L64,52 L78,42 L74,68 Z" />
+    <path
+        android:fillColor="#F4C97A"
+        android:pathData="M36,72 L72,72 L70,78 L38,78 Z" />
+    <path
+        android:fillColor="#F4C97A"
+        android:pathData="M54,28 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+</vector>

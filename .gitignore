@@ -1,0 +1,24 @@
+# Gradle build outputs and caches
+.gradle/
+build/
+app/build/
+
+# Local environment config (machine-specific SDK path)
+local.properties
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+.cxx/
+captures/
+
+# Keystores and signing configs
+*.jks
+*.keystore
+
+# Logs and OS junk
+*.log
+.DS_Store
+Thumbs.db
