@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.samar.animechess.ui.home.HomeScreen
+import com.samar.animechess.ui.navigation.AnimeChessNavHost
 import com.samar.animechess.ui.theme.AnimeChessTheme
 
 class MainActivity : ComponentActivity() {
@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             AnimeChessTheme {
-                HomeScreen()
+                AnimeChessNavHost()
             }
         }
     }

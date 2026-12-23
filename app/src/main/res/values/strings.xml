@@ -6,4 +6,33 @@
     <string name="action_settings">Settings</string>
     <string name="milestone_play_message">Match setup will be added in the next milestone.</string>
     <string name="milestone_settings_message">Settings screen will be added in the next milestone.</string>
+
+    <string name="game_title">Match</string>
+    <string name="action_back">Back</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_restart">Restart</string>
+    <string name="action_cancel">Cancel</string>
+
+    <string name="turn_white">White to move</string>
+    <string name="turn_black">Black to move</string>
+    <string name="status_check_white">Check — White King</string>
+    <string name="status_check_black">Check — Black King</string>
+    <string name="status_checkmate_white">Checkmate — White Wins</string>
+    <string name="status_checkmate_black">Checkmate — Black Wins</string>
+    <string name="status_stalemate">Draw — Stalemate</string>
+    <string name="status_draw_insufficient">Draw — Insufficient Material</string>
+    <string name="status_draw_repetition">Draw — Threefold Repetition</string>
+    <string name="status_draw_fifty_move">Draw — Fifty-Move Rule</string>
+    <string name="status_draw_generic">Draw</string>
+
+    <string name="label_white_side">White</string>
+    <string name="label_black_side">Black</string>
+    <string name="label_captured_empty">No captures</string>
+    <string name="promotion_title">Promote Pawn</string>
+    <string name="promotion_subtitle">Choose a piece to continue your move</string>
+    <string name="piece_queen">Queen</string>
+    <string name="piece_rook">Rook</string>
+    <string name="piece_bishop">Bishop</string>
+    <string name="piece_knight">Knight</string>
+    <string name="move_count_format">Move %1$d</string>
 </resources>
