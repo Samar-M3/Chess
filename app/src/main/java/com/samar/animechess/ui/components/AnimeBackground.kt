@@ -8,24 +8,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.samar.animechess.ui.theme.ChessTileDark
-import com.samar.animechess.ui.theme.ChessTileLight
-import com.samar.animechess.ui.theme.CrimsonPrimary
-import com.samar.animechess.ui.theme.DeepIndigo
-import com.samar.animechess.ui.theme.MoonlightGold
-import com.samar.animechess.ui.theme.NightInk
+import com.samar.animechess.ui.theme.GameColors
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Full-bleed dark anime-inspired atmospheric backdrop featuring a subtle
- * crimson/moonlight horizon glow and a faded 2D chessboard floor silhouette.
+ * Full-bleed dark anime strategy backdrop.
+ *
+ * When [showHeroArt] is true (Home screen), renders a quiet celestial astrolabe,
+ * subtle crescent moon, and fading 2D chess floor perspective.
+ * When [showHeroArt] is false (Game / Settings screens), keeps surfaces calm and
+ * distraction-free so the chessboard stays the focal point.
  */
 @Composable
 fun AnimeBackground(
     modifier: Modifier = Modifier,
+    showHeroArt: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -34,135 +38,206 @@ fun AnimeBackground(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        NightInk,
-                        DeepIndigo,
-                        NightInk
+                        GameColors.Background,
+                        GameColors.BackgroundSecondary,
+                        GameColors.Background
                     )
                 )
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val width = size.width
-            val height = size.height
+            val w = size.width
+            val h = size.height
 
-            // Soft crimson aura behind the title emblem
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        CrimsonPrimary.copy(alpha = 0.24f),
-                        CrimsonPrimary.copy(alpha = 0.06f),
-                        Color.Transparent
+            if (showHeroArt) {
+                // Restrained celestial light wash near upper center
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            GameColors.Primary.copy(alpha = 0.14f),
+                            GameColors.Primary.copy(alpha = 0.03f),
+                            Color.Transparent
+                        ),
+                        center = Offset(w * 0.5f, h * 0.27f),
+                        radius = w * 0.72f
                     ),
-                    center = Offset(width * 0.5f, height * 0.30f),
-                    radius = width * 0.85f
-                ),
-                radius = width * 0.85f,
-                center = Offset(width * 0.5f, height * 0.30f)
-            )
+                    radius = w * 0.72f,
+                    center = Offset(w * 0.5f, h * 0.27f)
+                )
 
-            // Subtle moonlight-gold rim accent from top-right
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        MoonlightGold.copy(alpha = 0.12f),
-                        Color.Transparent
+                // Architectural celestial astrolabe rings behind the crest
+                val astrolabeCenter = Offset(w * 0.5f, h * 0.27f)
+                val outerRadius = w * 0.42f
+                val innerRadius = w * 0.29f
+
+                drawCircle(
+                    color = GameColors.Hairline,
+                    radius = outerRadius,
+                    center = astrolabeCenter,
+                    style = Stroke(width = 1.2f)
+                )
+                drawCircle(
+                    color = GameColors.Highlight.copy(alpha = 0.16f),
+                    radius = innerRadius,
+                    center = astrolabeCenter,
+                    style = Stroke(width = 1f)
+                )
+
+                // Partial golden orbital arc
+                drawArc(
+                    color = GameColors.Highlight.copy(alpha = 0.42f),
+                    startAngle = 210f,
+                    sweepAngle = 72f,
+                    useCenter = false,
+                    topLeft = Offset(
+                        astrolabeCenter.x - outerRadius,
+                        astrolabeCenter.y - outerRadius
                     ),
-                    center = Offset(width * 0.90f, height * 0.12f),
-                    radius = width * 0.55f
-                ),
-                radius = width * 0.55f,
-                center = Offset(width * 0.90f, height * 0.12f)
-            )
+                    size = Size(outerRadius * 2f, outerRadius * 2f),
+                    style = Stroke(width = 1.8f, cap = StrokeCap.Round)
+                )
 
-            // Delicate diagonal katana-like slash lines for anime dynamism
-            drawLine(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        CrimsonPrimary.copy(alpha = 0.22f),
-                        Color.Transparent
-                    ),
-                    start = Offset(0f, height * 0.26f),
-                    end = Offset(width, height * 0.08f)
-                ),
-                start = Offset(0f, height * 0.26f),
-                end = Offset(width, height * 0.08f),
-                strokeWidth = 2f
-            )
-            drawLine(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        MoonlightGold.copy(alpha = 0.14f),
-                        Color.Transparent
-                    ),
-                    start = Offset(width * 0.1f, height * 0.44f),
-                    end = Offset(width * 1.05f, height * 0.24f)
-                ),
-                start = Offset(width * 0.1f, height * 0.44f),
-                end = Offset(width * 1.05f, height * 0.24f),
-                strokeWidth = 1.5f
-            )
-
-            // Faded 2D perspective chessboard floor at the bottom
-            val horizonY = height * 0.62f
-            val bottomY = height
-            val boardRows = 6
-            val boardCols = 8
-            val topHalfWidth = width * 0.42f
-            val bottomHalfWidth = width * 0.95f
-            val centerX = width * 0.5f
-
-            for (row in 0 until boardRows) {
-                val t0 = row.toFloat() / boardRows
-                val t1 = (row + 1).toFloat() / boardRows
-                // Slight easing for perspective depth
-                val e0 = t0 * t0
-                val e1 = t1 * t1
-
-                val y0 = horizonY + (bottomY - horizonY) * e0
-                val y1 = horizonY + (bottomY - horizonY) * e1
-                val hw0 = topHalfWidth + (bottomHalfWidth - topHalfWidth) * e0
-                val hw1 = topHalfWidth + (bottomHalfWidth - topHalfWidth) * e1
-                val rowAlpha = (0.04f + 0.42f * e1).coerceAtMost(0.45f)
-
-                for (col in 0 until boardCols) {
-                    val f0 = col.toFloat() / boardCols
-                    val f1 = (col + 1).toFloat() / boardCols
-
-                    val x00 = (centerX - hw0) + (2f * hw0) * f0
-                    val x01 = (centerX - hw0) + (2f * hw0) * f1
-                    val x10 = (centerX - hw1) + (2f * hw1) * f0
-                    val x11 = (centerX - hw1) + (2f * hw1) * f1
-
-                    val tileColor = if ((row + col) % 2 == 0) ChessTileLight else ChessTileDark
-                    val tilePath = Path().apply {
-                        moveTo(x00, y0)
-                        lineTo(x01, y0)
-                        lineTo(x11, y1)
-                        lineTo(x10, y1)
-                        close()
-                    }
-                    drawPath(
-                        path = tilePath,
-                        color = tileColor.copy(alpha = rowAlpha)
+                // Subtle compass ticks around outer astrolabe ring
+                for (i in 0 until 24) {
+                    val angle = Math.toRadians(i * 15.0)
+                    val isCardinal = i % 6 == 0
+                    val tickLen = if (isCardinal) 14f else 6f
+                    val rStart = outerRadius - tickLen * 0.5f
+                    val rEnd = outerRadius + tickLen * 0.5f
+                    val cosA = cos(angle).toFloat()
+                    val sinA = sin(angle).toFloat()
+                    drawLine(
+                        color = if (isCardinal) {
+                            GameColors.Highlight.copy(alpha = 0.36f)
+                        } else {
+                            GameColors.Hairline
+                        },
+                        start = Offset(astrolabeCenter.x + rStart * cosA, astrolabeCenter.y + rStart * sinA),
+                        end = Offset(astrolabeCenter.x + rEnd * cosA, astrolabeCenter.y + rEnd * sinA),
+                        strokeWidth = if (isCardinal) 1.6f else 1f
                     )
                 }
-            }
 
-            // Soft vignette overlay over the chessboard horizon seam
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        NightInk.copy(alpha = 0f),
-                        NightInk.copy(alpha = 0.72f),
-                        NightInk.copy(alpha = 0f),
-                        NightInk.copy(alpha = 0.45f)
+                // Vertical axis hairlines (Japanese fantasy menu symmetry)
+                drawLine(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            GameColors.Hairline,
+                            Color.Transparent
+                        ),
+                        startY = 0f,
+                        endY = h * 0.56f
                     ),
-                    startY = horizonY - height * 0.08f,
-                    endY = bottomY
+                    start = Offset(w * 0.5f, 0f),
+                    end = Offset(w * 0.5f, h * 0.56f),
+                    strokeWidth = 1f
                 )
-            )
+
+                // Minimal twinkling star specks (fixed deterministic coordinates)
+                val stars = listOf(
+                    Offset(0.14f, 0.11f) to 1.8f,
+                    Offset(0.24f, 0.21f) to 1.2f,
+                    Offset(0.83f, 0.14f) to 2.0f,
+                    Offset(0.76f, 0.29f) to 1.3f,
+                    Offset(0.18f, 0.38f) to 1.4f,
+                    Offset(0.88f, 0.40f) to 1.2f,
+                    Offset(0.32f, 0.08f) to 1.2f,
+                    Offset(0.68f, 0.09f) to 1.5f
+                )
+                stars.forEach { (pt, radius) ->
+                    drawCircle(
+                        color = GameColors.TextPrimary.copy(alpha = 0.28f),
+                        radius = radius,
+                        center = Offset(w * pt.x, h * pt.y)
+                    )
+                }
+
+                // Horizon hairline + subtle fading 2D perspective chess floor
+                val horizonY = h * 0.66f
+                drawLine(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            GameColors.Highlight.copy(alpha = 0.28f),
+                            Color.Transparent
+                        )
+                    ),
+                    start = Offset(0f, horizonY),
+                    end = Offset(w, horizonY),
+                    strokeWidth = 1f
+                )
+
+                val boardRows = 6
+                val boardCols = 8
+                val topHalfWidth = w * 0.46f
+                val bottomHalfWidth = w * 0.98f
+                val centerX = w * 0.5f
+
+                for (row in 0 until boardRows) {
+                    val t0 = row.toFloat() / boardRows
+                    val t1 = (row + 1).toFloat() / boardRows
+                    val e0 = t0 * t0
+                    val e1 = t1 * t1
+
+                    val y0 = horizonY + (h - horizonY) * e0
+                    val y1 = horizonY + (h - horizonY) * e1
+                    val hw0 = topHalfWidth + (bottomHalfWidth - topHalfWidth) * e0
+                    val hw1 = topHalfWidth + (bottomHalfWidth - topHalfWidth) * e1
+                    val rowAlpha = (0.04f + 0.36f * e1).coerceAtMost(0.40f)
+
+                    for (col in 0 until boardCols) {
+                        val f0 = col.toFloat() / boardCols
+                        val f1 = (col + 1).toFloat() / boardCols
+
+                        val x00 = (centerX - hw0) + (2f * hw0) * f0
+                        val x01 = (centerX - hw0) + (2f * hw0) * f1
+                        val x10 = (centerX - hw1) + (2f * hw1) * f0
+                        val x11 = (centerX - hw1) + (2f * hw1) * f1
+
+                        val tileColor = if ((row + col) % 2 == 0) {
+                            Color(0xFF232840)
+                        } else {
+                            Color(0xFF121626)
+                        }
+
+                        val path = Path().apply {
+                            moveTo(x00, y0)
+                            lineTo(x01, y0)
+                            lineTo(x11, y1)
+                            lineTo(x10, y1)
+                            close()
+                        }
+                        drawPath(path = path, color = tileColor.copy(alpha = rowAlpha))
+                    }
+                }
+
+                // Soft atmospheric fade over the bottom chessboard edge
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            GameColors.Background.copy(alpha = 0.78f)
+                        ),
+                        startY = horizonY + (h - horizonY) * 0.25f,
+                        endY = h
+                    )
+                )
+            } else {
+                // Subtle calm vignette for gameplay and settings screens
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            GameColors.Surface.copy(alpha = 0.38f),
+                            Color.Transparent
+                        ),
+                        center = Offset(w * 0.5f, h * 0.45f),
+                        radius = w * 0.9f
+                    ),
+                    radius = w * 0.9f,
+                    center = Offset(w * 0.5f, h * 0.45f)
+                )
+            }
         }
 
         content()
@@ -170,7 +245,7 @@ fun AnimeBackground(
 }
 
 /**
- * Stylized geometric chess crown emblem rendered sharply at any screen density.
+ * Refined geometric chess crest emblem used as the AnimeChess brand mark.
  */
 @Composable
 fun AnimeCrownEmblem(
@@ -180,60 +255,83 @@ fun AnimeCrownEmblem(
         val w = size.width
         val h = size.height
 
-        // Subtle outer diamond halo
+        // Outer crisp diamond frame
         val diamond = Path().apply {
-            moveTo(w * 0.5f, h * 0.04f)
-            lineTo(w * 0.96f, h * 0.5f)
-            lineTo(w * 0.5f, h * 0.96f)
-            lineTo(w * 0.04f, h * 0.5f)
+            moveTo(w * 0.5f, h * 0.05f)
+            lineTo(w * 0.95f, h * 0.5f)
+            lineTo(w * 0.5f, h * 0.95f)
+            lineTo(w * 0.05f, h * 0.5f)
             close()
         }
         drawPath(
             path = diamond,
-            color = MoonlightGold.copy(alpha = 0.28f),
-            style = Stroke(width = 2.5f)
+            color = GameColors.BackgroundSecondary.copy(alpha = 0.85f)
+        )
+        drawPath(
+            path = diamond,
+            color = GameColors.Highlight.copy(alpha = 0.48f),
+            style = Stroke(width = 2f)
         )
 
-        // Crown body
+        // Subtle inner inset diamond
+        val innerDiamond = Path().apply {
+            moveTo(w * 0.5f, h * 0.14f)
+            lineTo(w * 0.86f, h * 0.5f)
+            lineTo(w * 0.5f, h * 0.86f)
+            lineTo(w * 0.14f, h * 0.5f)
+            close()
+        }
+        drawPath(
+            path = innerDiamond,
+            color = GameColors.Hairline,
+            style = Stroke(width = 1.2f)
+        )
+
+        // Stylized tactical king crown silhouette
         val crown = Path().apply {
-            moveTo(w * 0.26f, h * 0.67f)
-            lineTo(w * 0.21f, h * 0.36f)
-            lineTo(w * 0.38f, h * 0.48f)
-            lineTo(w * 0.50f, h * 0.24f)
-            lineTo(w * 0.62f, h * 0.48f)
-            lineTo(w * 0.79f, h * 0.36f)
-            lineTo(w * 0.74f, h * 0.67f)
+            moveTo(w * 0.29f, h * 0.64f)
+            lineTo(w * 0.24f, h * 0.40f)
+            lineTo(w * 0.40f, h * 0.50f)
+            lineTo(w * 0.50f, h * 0.28f)
+            lineTo(w * 0.60f, h * 0.50f)
+            lineTo(w * 0.76f, h * 0.40f)
+            lineTo(w * 0.71f, h * 0.64f)
             close()
         }
         drawPath(
             path = crown,
             brush = Brush.verticalGradient(
-                colors = listOf(CrimsonPrimary, Color(0xFF9F1D3A)),
-                startY = h * 0.24f,
-                endY = h * 0.67f
+                colors = listOf(GameColors.Highlight, Color(0xFFB8964A)),
+                startY = h * 0.28f,
+                endY = h * 0.64f
             )
         )
-        drawPath(
-            path = crown,
-            color = MoonlightGold.copy(alpha = 0.65f),
-            style = Stroke(width = 2f)
-        )
 
-        // Gold base pedestal
-        val base = Path().apply {
-            moveTo(w * 0.28f, h * 0.72f)
-            lineTo(w * 0.72f, h * 0.72f)
-            lineTo(w * 0.69f, h * 0.79f)
-            lineTo(w * 0.31f, h * 0.79f)
+        // Subtle violet center facet
+        val facet = Path().apply {
+            moveTo(w * 0.50f, h * 0.37f)
+            lineTo(w * 0.56f, h * 0.52f)
+            lineTo(w * 0.50f, h * 0.60f)
+            lineTo(w * 0.44f, h * 0.52f)
             close()
         }
-        drawPath(path = base, color = MoonlightGold)
+        drawPath(path = facet, color = GameColors.Primary)
 
-        // Center jewel above crown peak
+        // Base plinth
+        val base = Path().apply {
+            moveTo(w * 0.31f, h * 0.69f)
+            lineTo(w * 0.69f, h * 0.69f)
+            lineTo(w * 0.66f, h * 0.74f)
+            lineTo(w * 0.34f, h * 0.74f)
+            close()
+        }
+        drawPath(path = base, color = GameColors.Highlight)
+
+        // Minimal apex star diamond above center spike
         drawCircle(
-            color = MoonlightGold,
-            radius = w * 0.045f,
-            center = Offset(w * 0.50f, h * 0.16f)
+            color = GameColors.TextPrimary,
+            radius = w * 0.030f,
+            center = Offset(w * 0.50f, h * 0.21f)
         )
     }
 }

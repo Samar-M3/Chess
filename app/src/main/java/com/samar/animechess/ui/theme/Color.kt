@@ -2,38 +2,38 @@ package com.samar.animechess.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Dark anime-inspired palette: ink night, crimson lacquer, soft champagne gold
-val NightInk = Color(0xFF0A0B12)
-val DeepIndigo = Color(0xFF131424)
-val SlateSurface = Color(0xFF191B2E)
-val ElevatedSurface = Color(0xFF22243B)
+/**
+ * Centralized color tokens for AnimeChess.
+ * Restrained dark anime strategy palette anchored in midnight navy,
+ * crisp neutral ivory/slate board tones, and sparing violet/cyan/gold accents.
+ */
+object GameColors {
+    // Core surfaces
+    val Background = Color(0xFF0B0D18)
+    val BackgroundSecondary = Color(0xFF141827)
+    val Surface = Color(0xFF1B2033)
+    val SurfaceElevated = Color(0xFF232942)
+    val SurfaceSubtle = Color(0xFF121626)
 
-val CrimsonPrimary = Color(0xFFE13B5A)
-val CrimsonBright = Color(0xFFF25573)
-val CrimsonDeep = Color(0xFF9F1D3A)
-val SakuraGlow = Color(0xFFFF8AA1)
+    // Accents (used with restraint)
+    val Primary = Color(0xFF8B5CF6)          // Electric violet
+    val PrimarySoft = Color(0xFFA78BFA)
+    val PrimaryMuted = Color(0xFF2A214A)
+    val Secondary = Color(0xFF45D9E8)        // Cyan
+    val Highlight = Color(0xFFE8C879)        // Soft gold
+    val HighlightMuted = Color(0xFF9E8349)
 
-val MoonlightGold = Color(0xFFF4C97A)
-val MutedGold = Color(0xFFB59254)
+    // Typography
+    val TextPrimary = Color(0xFFF4F4FA)
+    val TextSecondary = Color(0xFF929AB3)
+    val TextMuted = Color(0xFF66708E)
 
-val TextPrimary = Color(0xFFF6F4F8)
-val TextSecondary = Color(0xFFA7A6BD)
-val HairlineBorder = Color(0xFF343652)
-val ChessTileDark = Color(0xFF121322)
-val ChessTileLight = Color(0xFF1F2138)
+    // Structural hairlines
+    val Hairline = Color(0x1FF4F4FA)         // ~12% white hairline
+    val HairlineStrong = Color(0x33F4F4FA)   // ~20% white hairline
+    val HairlineGold = Color(0x52E8C879)     // ~32% soft gold
 
-// Playable 2D chessboard palette (dark indigo-slate & muted moonlit lavender)
-val BoardSquareDark = Color(0xFF2B2D48)
-val BoardSquareLight = Color(0xFF53567A)
-val BoardBorderGold = Color(0xFF8C7247)
-val BoardHighlightSelected = Color(0xFFE13B5A)
-val BoardHighlightLastMove = Color(0xFFF4C97A)
-val BoardHighlightLegalDot = Color(0xFFF4C97A)
-val BoardHighlightCaptureRing = Color(0xFFE13B5A)
-val BoardHighlightCheck = Color(0xFFFF2B56)
-
-// Piece glyph colors for crisp contrast on every square
-val PieceWhiteFill = Color(0xFFFAF5EC)
-val PieceWhiteOutline = Color(0xFF151424)
-val PieceBlackFill = Color(0xFF161524)
-val PieceBlackOutline = Color(0xFFD5CAE6)
+    // Semantic danger (refined crimson for check & checkmate)
+    val Danger = Color(0xFFE5485D)
+    val DangerSurface = Color(0x2EE5485D)
+}

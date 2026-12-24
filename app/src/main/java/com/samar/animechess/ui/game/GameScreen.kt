@@ -1,9 +1,6 @@
 package com.samar.animechess.ui.game
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,83 +11,132 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.window.Dialog
 import com.samar.animechess.R
+import com.samar.animechess.chess.BoardSquare
 import com.samar.animechess.chess.ChessEngine
-import com.samar.animechess.chess.ChessPiece
 import com.samar.animechess.chess.ChessSide
-import com.samar.animechess.chess.DrawReason
 import com.samar.animechess.chess.GameStatus
+import com.samar.animechess.chess.PromotionChoice
+import com.samar.animechess.settings.GameSettings
+import com.samar.animechess.settings.SoundCue
 import com.samar.animechess.ui.components.AnimeBackground
+import com.samar.animechess.ui.components.AnimePrimaryButton
+import com.samar.animechess.ui.components.AnimeSecondaryButton
+import com.samar.animechess.ui.components.GameHeaderIconButton
+import com.samar.animechess.ui.components.GameIcons
 import com.samar.animechess.ui.theme.AnimeChessTheme
-import com.samar.animechess.ui.theme.CrimsonBright
-import com.samar.animechess.ui.theme.CrimsonDeep
-import com.samar.animechess.ui.theme.CrimsonPrimary
-import com.samar.animechess.ui.theme.ElevatedSurface
-import com.samar.animechess.ui.theme.HairlineBorder
-import com.samar.animechess.ui.theme.MoonlightGold
-import com.samar.animechess.ui.theme.PieceBlackFill
-import com.samar.animechess.ui.theme.PieceBlackOutline
-import com.samar.animechess.ui.theme.PieceWhiteFill
-import com.samar.animechess.ui.theme.PieceWhiteOutline
-import com.samar.animechess.ui.theme.SlateSurface
-import com.samar.animechess.ui.theme.TextPrimary
-import com.samar.animechess.ui.theme.TextSecondary
+import com.samar.animechess.ui.theme.GameColors
+import com.samar.animechess.ui.theme.GameTypography
 
 @Composable
 fun GameScreen(
+    viewModel: GameViewModel,
+    settings: GameSettings,
+    onFeedbackCue: (SoundCue) -> Unit,
     onBackClick: () -> Unit,
-    viewModel: GameViewModel = viewModel()
+    onSettingsClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var showRestartDialog by remember { mutableStateOf(false) }
+
+    // Trigger subtle sound/haptic feedback on forward moves without coupling UI feedback into ChessEngine.
+    var observedMoveCount by remember { mutableIntStateOf(uiState.moveCount) }
+    var observedCapturedTotal by remember {
+        mutableIntStateOf(uiState.capturedByWhite.size + uiState.capturedByBlack.size)
+    }
+
+    LaunchedEffect(uiState.moveCount, uiState.status) {
+        val totalCaptures = uiState.capturedByWhite.size + uiState.capturedByBlack.size
+        if (uiState.moveCount > observedMoveCount) {
+            val cue = when {
+                uiState.status.isGameOver -> SoundCue.GAME_OVER
+                uiState.status is GameStatus.Check -> SoundCue.CHECK
+                totalCaptures > observedCapturedTotal -> SoundCue.CAPTURE
+                else -> SoundCue.MOVE
+            }
+            onFeedbackCue(cue)
+        }
+        observedMoveCount = uiState.moveCount
+        observedCapturedTotal = totalCaptures
+    }
 
     GameScreenContent(
         uiState = uiState,
-        onBackClick = onBackClick,
+        settings = settings,
+        onBackClick = {
+            onFeedbackCue(SoundCue.BUTTON)
+            onBackClick()
+        },
+        onSettingsClick = {
+            onFeedbackCue(SoundCue.BUTTON)
+            onSettingsClick()
+        },
         onSquareTapped = viewModel::onSquareTapped,
-        onUndoClick = viewModel::onUndoMove,
-        onRestartClick = viewModel::onRestartGame,
+        onUndoClick = {
+            onFeedbackCue(SoundCue.BUTTON)
+            viewModel.onUndoMove()
+        },
+        onRestartClick = {
+            onFeedbackCue(SoundCue.BUTTON)
+            if (uiState.moveCount > 0 && !uiState.isGameOver) {
+                showRestartDialog = true
+            } else {
+                viewModel.onRestartGame()
+            }
+        },
         onPromotionSelected = viewModel::onPromotionSelected,
         onPromotionDismissed = viewModel::onPromotionDismissed
     )
+
+    if (showRestartDialog) {
+        RestartConfirmDialog(
+            onConfirm = {
+                showRestartDialog = false
+                onFeedbackCue(SoundCue.BUTTON)
+                viewModel.onRestartGame()
+            },
+            onDismiss = { showRestartDialog = false }
+        )
+    }
 }
 
 @Composable
 private fun GameScreenContent(
     uiState: GameUiState,
+    settings: GameSettings,
     onBackClick: () -> Unit,
-    onSquareTapped: (com.samar.animechess.chess.BoardSquare) -> Unit,
+    onSettingsClick: () -> Unit,
+    onSquareTapped: (BoardSquare) -> Unit,
     onUndoClick: () -> Unit,
     onRestartClick: () -> Unit,
-    onPromotionSelected: (com.samar.animechess.chess.PromotionChoice) -> Unit,
+    onPromotionSelected: (PromotionChoice) -> Unit,
     onPromotionDismissed: () -> Unit
 ) {
-    AnimeBackground {
+    val whiteInCheck = (uiState.status as? GameStatus.Check)?.sideInCheck == ChessSide.WHITE ||
+        (uiState.status as? GameStatus.Checkmate)?.winner == ChessSide.BLACK
+    val blackInCheck = (uiState.status as? GameStatus.Check)?.sideInCheck == ChessSide.BLACK ||
+        (uiState.status as? GameStatus.Checkmate)?.winner == ChessSide.WHITE
+
+    AnimeBackground(showHeroArt = false) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -100,24 +146,39 @@ private fun GameScreenContent(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 560.dp)
+                    .widthIn(max = 540.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Top navigation header
-                GameTopBar(
-                    moveCount = uiState.moveCount,
-                    onBackClick = onBackClick
-                )
+                // Minimal top bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    GameHeaderIconButton(
+                        icon = GameIcons.Back,
+                        contentDescription = stringResource(R.string.action_back),
+                        onClick = onBackClick
+                    )
 
-                // Status & turn indicator banner
-                StatusBanner(
-                    sideToMove = uiState.sideToMove,
-                    status = uiState.status
-                )
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = GameTypography.ScreenTitle.copy(fontSize = 20.sp),
+                        color = GameColors.TextPrimary
+                    )
 
-                // Opponent (Black) captured tray + centered 8x8 board + White captured tray
+                    Text(
+                        text = stringResource(R.string.move_count_format, (uiState.moveCount / 2) + 1),
+                        style = GameTypography.Figure,
+                        color = GameColors.TextSecondary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Main board focus area
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -125,14 +186,26 @@ private fun GameScreenContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    CapturedPiecesBar(
+                    PlayerPanel(
                         side = ChessSide.BLACK,
+                        displayName = stringResource(R.string.player_black_name),
                         isActiveTurn = uiState.sideToMove == ChessSide.BLACK && !uiState.isGameOver,
+                        isInCheck = blackInCheck,
                         capturedPieces = uiState.capturedByBlack,
-                        materialAdvantage = (-uiState.whiteMaterialAdvantage).coerceAtLeast(0)
+                        materialAdvantage = (-uiState.whiteMaterialAdvantage).coerceAtLeast(0),
+                        pieceTheme = settings.pieceTheme,
+                        animationsEnabled = settings.animationsEnabled
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    GameStatusBar(
+                        sideToMove = uiState.sideToMove,
+                        status = uiState.status,
+                        animationsEnabled = settings.animationsEnabled
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     ChessboardView(
                         pieces = uiState.pieces,
@@ -140,49 +213,45 @@ private fun GameScreenContent(
                         legalDestinations = uiState.legalDestinations,
                         lastMove = uiState.lastMove,
                         checkedKingSquare = uiState.checkedKingSquare,
+                        moveCount = uiState.moveCount,
+                        boardTheme = settings.boardTheme,
+                        pieceTheme = settings.pieceTheme,
+                        animationsEnabled = settings.animationsEnabled,
                         onSquareTapped = onSquareTapped,
                         modifier = Modifier.weight(1f, fill = false)
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    CapturedPiecesBar(
+                    PlayerPanel(
                         side = ChessSide.WHITE,
+                        displayName = stringResource(R.string.player_white_name),
                         isActiveTurn = uiState.sideToMove == ChessSide.WHITE && !uiState.isGameOver,
+                        isInCheck = whiteInCheck,
                         capturedPieces = uiState.capturedByWhite,
-                        materialAdvantage = uiState.whiteMaterialAdvantage.coerceAtLeast(0)
+                        materialAdvantage = uiState.whiteMaterialAdvantage.coerceAtLeast(0),
+                        pieceTheme = settings.pieceTheme,
+                        animationsEnabled = settings.animationsEnabled
                     )
                 }
 
-                // Bottom action controls (Undo & Restart)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 10.dp, bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    GameControlButton(
-                        text = stringResource(R.string.action_undo),
-                        enabled = uiState.canUndo,
-                        isPrimary = false,
-                        onClick = onUndoClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                    GameControlButton(
-                        text = stringResource(R.string.action_restart),
-                        enabled = true,
-                        isPrimary = uiState.isGameOver,
-                        onClick = onRestartClick,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Compact gameplay controls
+                GameControlBar(
+                    canUndo = uiState.canUndo,
+                    isGameOver = uiState.isGameOver,
+                    onUndoClick = onUndoClick,
+                    onRestartClick = onRestartClick,
+                    onSettingsClick = onSettingsClick
+                )
             }
         }
 
-        // Pawn promotion modal dialog
         uiState.pendingPromotion?.let { pending ->
             PromotionDialog(
                 side = pending.side,
+                pieceTheme = settings.pieceTheme,
                 onSelect = onPromotionSelected,
                 onDismiss = onPromotionDismissed
             )
@@ -191,275 +260,52 @@ private fun GameScreenContent(
 }
 
 @Composable
-private fun GameTopBar(
-    moveCount: Int,
-    onBackClick: () -> Unit
+private fun RestartConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
+    Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onBackClick),
-            shape = RoundedCornerShape(10.dp),
-            color = SlateSurface.copy(alpha = 0.88f),
-            border = BorderStroke(1.dp, HairlineBorder)
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = GameColors.BackgroundSecondary,
+            border = BorderStroke(1.dp, GameColors.HairlineStrong),
+            shadowElevation = 14.dp
         ) {
-            Text(
-                text = "\u2190  ${stringResource(R.string.action_back).uppercase()}",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    fontSize = 12.sp
-                ),
-                color = TextPrimary,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-            )
-        }
-
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                ),
-                color = TextPrimary
-            )
-            Text(
-                text = stringResource(R.string.move_count_format, (moveCount / 2) + 1),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                color = TextSecondary
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatusBanner(
-    sideToMove: ChessSide,
-    status: GameStatus
-) {
-    val (label, accentColor, isHighlighted) = when (status) {
-        GameStatus.Active -> {
-            val text = if (sideToMove == ChessSide.WHITE) {
-                stringResource(R.string.turn_white)
-            } else {
-                stringResource(R.string.turn_black)
-            }
-            Triple(text, MoonlightGold, false)
-        }
-        is GameStatus.Check -> {
-            val text = if (status.sideInCheck == ChessSide.WHITE) {
-                stringResource(R.string.status_check_white)
-            } else {
-                stringResource(R.string.status_check_black)
-            }
-            Triple(text, CrimsonPrimary, true)
-        }
-        is GameStatus.Checkmate -> {
-            val text = if (status.winner == ChessSide.WHITE) {
-                stringResource(R.string.status_checkmate_white)
-            } else {
-                stringResource(R.string.status_checkmate_black)
-            }
-            Triple(text, CrimsonBright, true)
-        }
-        GameStatus.Stalemate -> Triple(stringResource(R.string.status_stalemate), MoonlightGold, true)
-        is GameStatus.Draw -> {
-            val text = when (status.reason) {
-                DrawReason.INSUFFICIENT_MATERIAL -> stringResource(R.string.status_draw_insufficient)
-                DrawReason.THREEFOLD_REPETITION -> stringResource(R.string.status_draw_repetition)
-                DrawReason.FIFTY_MOVE_RULE -> stringResource(R.string.status_draw_fifty_move)
-                DrawReason.OTHER -> stringResource(R.string.status_draw_generic)
-            }
-            Triple(text, MoonlightGold, true)
-        }
-    }
-
-    val dotFill = if (sideToMove == ChessSide.WHITE) PieceWhiteFill else PieceBlackFill
-    val dotBorder = if (sideToMove == ChessSide.WHITE) PieceWhiteOutline else PieceBlackOutline
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = if (isHighlighted) accentColor.copy(alpha = 0.16f) else SlateSurface.copy(alpha = 0.85f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isHighlighted) accentColor.copy(alpha = 0.75f) else HairlineBorder
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (!status.isGameOver) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .background(dotFill, CircleShape)
-                        .border(1.5.dp, dotBorder, CircleShape)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-            }
-
-            Text(
-                text = label.uppercase(),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                    fontSize = 13.sp
-                ),
-                color = if (isHighlighted) accentColor else TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun CapturedPiecesBar(
-    side: ChessSide,
-    isActiveTurn: Boolean,
-    capturedPieces: List<ChessPiece>,
-    materialAdvantage: Int
-) {
-    val sideLabel = stringResource(
-        if (side == ChessSide.WHITE) R.string.label_white_side else R.string.label_black_side
-    )
-    val badgeFill = if (side == ChessSide.WHITE) PieceWhiteFill else PieceBlackFill
-    val badgeBorder = if (side == ChessSide.WHITE) PieceWhiteOutline else PieceBlackOutline
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = SlateSurface.copy(alpha = 0.78f),
-        border = BorderStroke(
-            width = if (isActiveTurn) 1.5.dp else 1.dp,
-            color = if (isActiveTurn) MoonlightGold.copy(alpha = 0.72f) else HairlineBorder
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(14.dp)
-                    .background(badgeFill, CircleShape)
-                    .border(1.5.dp, badgeBorder, CircleShape)
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Text(
-                text = sideLabel.uppercase(),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    fontSize = 12.sp
-                ),
-                color = if (isActiveTurn) MoonlightGold else TextPrimary
-            )
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            if (capturedPieces.isEmpty()) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
-                    text = stringResource(R.string.label_captured_empty),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = TextSecondary.copy(alpha = 0.65f),
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = stringResource(R.string.restart_confirm_title),
+                    style = GameTypography.ScreenTitle.copy(fontSize = 20.sp),
+                    color = GameColors.TextPrimary
                 )
-            } else {
-                LazyRow(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy((-2).dp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.restart_confirm_body),
+                    style = GameTypography.Body,
+                    color = GameColors.TextSecondary
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    itemsIndexed(capturedPieces) { _, piece ->
-                        ChessPieceGlyph(
-                            piece = piece,
-                            fontSize = 18.sp
-                        )
-                    }
+                    AnimeSecondaryButton(
+                        text = stringResource(R.string.action_cancel),
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AnimePrimaryButton(
+                        text = stringResource(R.string.action_restart),
+                        onClick = onConfirm,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    )
                 }
             }
-
-            if (materialAdvantage > 0) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "+$materialAdvantage",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    ),
-                    color = MoonlightGold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GameControlButton(
-    text: String,
-    enabled: Boolean,
-    isPrimary: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(10.dp)
-    Surface(
-        modifier = modifier
-            .height(50.dp)
-            .alpha(if (enabled) 1f else 0.42f)
-            .clip(shape)
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = shape,
-        color = if (isPrimary) Color.Transparent else ElevatedSurface.copy(alpha = 0.90f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isPrimary) MoonlightGold.copy(alpha = 0.55f) else HairlineBorder
-        )
-    ) {
-        Box(
-            modifier = if (isPrimary) {
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(CrimsonDeep, CrimsonBright, CrimsonDeep)
-                        )
-                    )
-            } else {
-                Modifier.fillMaxSize()
-            },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text.uppercase(),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontSize = 13.sp,
-                    letterSpacing = 1.2.sp
-                ),
-                color = TextPrimary
-            )
         }
     }
 }
@@ -470,7 +316,9 @@ private fun GameScreenPreview() {
     AnimeChessTheme {
         GameScreenContent(
             uiState = GameUiState(board = ChessEngine().snapshot()),
+            settings = GameSettings(),
             onBackClick = {},
+            onSettingsClick = {},
             onSquareTapped = {},
             onUndoClick = {},
             onRestartClick = {},

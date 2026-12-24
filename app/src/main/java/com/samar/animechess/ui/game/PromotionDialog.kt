@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -30,17 +28,14 @@ import com.samar.animechess.R
 import com.samar.animechess.chess.ChessPiece
 import com.samar.animechess.chess.ChessSide
 import com.samar.animechess.chess.PromotionChoice
-import com.samar.animechess.ui.theme.CrimsonPrimary
-import com.samar.animechess.ui.theme.ElevatedSurface
-import com.samar.animechess.ui.theme.HairlineBorder
-import com.samar.animechess.ui.theme.MoonlightGold
-import com.samar.animechess.ui.theme.SlateSurface
-import com.samar.animechess.ui.theme.TextPrimary
-import com.samar.animechess.ui.theme.TextSecondary
+import com.samar.animechess.settings.PieceTheme
+import com.samar.animechess.ui.theme.GameColors
+import com.samar.animechess.ui.theme.GameTypography
 
 @Composable
 fun PromotionDialog(
     side: ChessSide,
+    pieceTheme: PieceTheme,
     onSelect: (PromotionChoice) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -53,36 +48,34 @@ fun PromotionDialog(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = SlateSurface,
-            border = BorderStroke(1.dp, MoonlightGold.copy(alpha = 0.55f)),
-            shadowElevation = 16.dp
+            shape = RoundedCornerShape(14.dp),
+            color = GameColors.BackgroundSecondary,
+            border = BorderStroke(1.dp, GameColors.HairlineGold),
+            shadowElevation = 14.dp
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(R.string.promotion_title).uppercase(),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = MoonlightGold
+                    text = stringResource(R.string.promotion_title),
+                    style = GameTypography.ScreenTitle.copy(fontSize = 20.sp),
+                    color = GameColors.TextPrimary
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = stringResource(R.string.promotion_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    style = GameTypography.BodyMuted,
+                    color = GameColors.TextSecondary
                 )
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     PromotionChoice.entries.forEach { choice ->
                         val labelRes = when (choice) {
@@ -95,11 +88,11 @@ fun PromotionDialog(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .clickable { onSelect(choice) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = ElevatedSurface,
-                            border = BorderStroke(1.dp, HairlineBorder)
+                            shape = RoundedCornerShape(10.dp),
+                            color = GameColors.Surface,
+                            border = BorderStroke(1.dp, GameColors.Hairline)
                         ) {
                             Column(
                                 modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
@@ -111,17 +104,14 @@ fun PromotionDialog(
                                 ) {
                                     ChessPieceGlyph(
                                         piece = ChessPiece(side = side, type = choice.pieceType),
-                                        fontSize = 30.sp
+                                        fontSize = 30.sp,
+                                        pieceTheme = pieceTheme
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = stringResource(labelRes),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = TextPrimary,
+                                    style = GameTypography.BodyMuted.copy(color = GameColors.TextPrimary),
                                     maxLines = 1
                                 )
                             }
@@ -129,16 +119,13 @@ fun PromotionDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 TextButton(onClick = onDismiss) {
                     Text(
-                        text = stringResource(R.string.action_cancel).uppercase(),
-                        color = CrimsonPrimary,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
+                        text = stringResource(R.string.action_cancel),
+                        style = GameTypography.ButtonCompact,
+                        color = GameColors.TextSecondary
                     )
                 }
             }
